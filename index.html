@@ -330,6 +330,13 @@
         <button class="btn" onclick="fetchAndMerge('https://iptv-org.github.io/iptv/categories/news.m3u', 'News')">+ News</button>
         <button class="btn" onclick="fetchAndMerge('https://iptv-org.github.io/iptv/categories/sports.m3u', 'Sports')">+ Sports</button>
         <button class="btn" onclick="fetchAndMerge('https://iptv-org.github.io/iptv/categories/movies.m3u', 'Movies')">+ Movies</button>
+        <button class="btn" onclick="fetchAndMerge('https://iptv-org.github.io/iptv/subdivisions/us-ga.m3u', 'GA Local')">+ GA Local</button>
+        <button class="btn" onclick="fetchAndMerge('https://iptv-org.github.io/iptv/subdivisions/us-va.m3u', 'VA Local')">+ VA Local</button>
+        <button class="btn" onclick="fetchAndMerge('https://iptv-org.github.io/iptv/subdivisions/us-tn.m3u', 'TN Local')">+ TN Local</button>
+        <button class="btn" onclick="fetchAndMerge('https://iptv-org.github.io/iptv/subdivisions/us-fl.m3u', 'FL Local')">+ FL Local</button>
+        <button class="btn" onclick="fetchAndMerge('https://iptv-org.github.io/iptv/subdivisions/us-tx.m3u', 'TX Local')">+ TX Local</button>
+        <button class="btn" onclick="fetchAndMerge('https://iptv-org.github.io/iptv/subdivisions/us-ny.m3u', 'NY Local')">+ NY Local</button>
+        <button class="btn" onclick="fetchAndMerge('https://iptv-org.github.io/iptv/subdivisions/us-ca.m3u', 'CA Local')">+ CA Local</button>
         <button class="btn danger" onclick="fetchAndMerge('https://iptv-org.github.io/iptv/index.m3u', 'Global Index')">+ Global Index (10k+)</button>
       </div>
       <div class="row">
@@ -378,6 +385,12 @@
         </label>
       </div>
       <div class="row">
+        <label style="font-size:13px;display:flex;align-items:center;gap:8px;cursor:pointer;">
+          <input type="checkbox" id="chkHideGeo" />
+          Hide [Geo-blocked] Channels
+        </label>
+      </div>
+      <div class="row">
         <label style="font-size:13px;font-weight:700;">Sleep Timer:</label>
         <button class="btn" onclick="setSleep(0)">Off</button>
         <button class="btn" onclick="setSleep(15)">15m</button>
@@ -408,7 +421,12 @@ const DEFAULT_SOURCES = [
   { name: "US National", url: "https://iptv-org.github.io/iptv/countries/us.m3u" },
   { name: "NC Local", url: "https://iptv-org.github.io/iptv/subdivisions/us-nc.m3u" },
   { name: "SC Local", url: "https://iptv-org.github.io/iptv/subdivisions/us-sc.m3u" },
-  { name: "Free-TV HD", url: "https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8" }
+  { name: "Free-TV HD", url: "https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8" },
+  { name: "English", url: "https://iptv-org.github.io/iptv/languages/eng.m3u" },
+  { name: "News", url: "https://iptv-org.github.io/iptv/categories/news.m3u" },
+  { name: "Sports", url: "https://iptv-org.github.io/iptv/categories/sports.m3u" },
+  { name: "Movies", url: "https://iptv-org.github.io/iptv/categories/movies.m3u" },
+  { name: "Entertainment", url: "https://iptv-org.github.io/iptv/categories/entertainment.m3u" }
 ];
 
 const FALLBACK_CHANNELS = [
@@ -428,6 +446,7 @@ let favorites = JSON.parse(localStorage.getItem('gtv_favs') || '[]');
 let recents = JSON.parse(localStorage.getItem('gtv_recents') || '[]');
 let hidden = JSON.parse(localStorage.getItem('gtv_hidden') || '[]');
 let autoSkip = JSON.parse(localStorage.getItem('gtv_autoskip') ?? 'true');
+let hideGeo = JSON.parse(localStorage.getItem('gtv_hidegeo') ?? 'false');
 let savedPin = localStorage.getItem('gtv_pin') || '';
 let currentTheme = localStorage.getItem('gtv_theme') || 'gold';
 
@@ -443,6 +462,7 @@ let jumpTimeout = null;
 
 document.documentElement.setAttribute('data-theme', currentTheme);
 document.getElementById('chkAutoSkip').checked = autoSkip;
+document.getElementById('chkHideGeo').checked = hideGeo;
 
 function showToast(msg) {
   const t = document.getElementById('toast');
@@ -549,6 +569,7 @@ function getFilteredChannels() {
   const q = searchQuery.toLowerCase().trim();
   return channels.filter(ch => {
     if (hidden.includes(ch.url)) return false;
+    if (hideGeo && /geo-?blocked/i.test(ch.name)) return false;
     if (activeCategory === 'Favorites' && !favorites.includes(ch.url)) return false;
     if (activeCategory === 'Recents' && !recents.includes(ch.url)) return false;
     if (activeCategory !== 'All' && activeCategory !== 'Favorites' && activeCategory !== 'Recents') {
@@ -581,7 +602,7 @@ function renderCategories() {
 }
 
 function renderList() {
-  const list = getFilteredChannels().slice(0, 500);
+  const list = getFilteredChannels().slice(0, 1500);
   const el = document.getElementById('chList');
   el.innerHTML = '';
   const activeUrl = slots[activeSlot]?.channel?.url;
@@ -828,6 +849,12 @@ function setTheme(t) {
 document.getElementById('chkAutoSkip').onchange = (e) => {
   autoSkip = e.target.checked;
   localStorage.setItem('gtv_autoskip', JSON.stringify(autoSkip));
+};
+document.getElementById('chkHideGeo').onchange = (e) => {
+  hideGeo = e.target.checked;
+  localStorage.setItem('gtv_hidegeo', JSON.stringify(hideGeo));
+  renderCategories();
+  renderList();
 };
 function setSleep(mins) {
   clearInterval(sleepTimer);
